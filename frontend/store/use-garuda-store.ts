@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 
 import type { AnalyzeResponse, DateRange, FetchSentinelResponse, GeoJsonGeometry } from "@/types/api";
 
@@ -27,27 +28,46 @@ type GarudaState = {
   toggleChangeOverlay: () => void;
 };
 
-export const useGarudaStore = create<GarudaState>((set) => ({
-  aoi: null,
-  searchLabel: "Choose a place and draw an area of interest.",
-  before: { start: "2023-01-01", end: "2023-06-30" },
-  after: { start: "2024-01-01", end: "2024-06-30" },
-  cloudCover: 20,
-  sentinel: null,
-  analysis: null,
-  loading: false,
-  error: null,
-  ndviOverlayEnabled: true,
-  changeOverlayEnabled: true,
-  setAoi: (aoi) => set({ aoi }),
-  setSearchLabel: (searchLabel) => set({ searchLabel }),
-  setBefore: (before) => set({ before }),
-  setAfter: (after) => set({ after }),
-  setCloudCover: (cloudCover) => set({ cloudCover }),
-  setSentinel: (sentinel) => set({ sentinel }),
-  setAnalysis: (analysis) => set({ analysis }),
-  setLoading: (loading) => set({ loading }),
-  setError: (error) => set({ error }),
-  toggleNdviOverlay: () => set((state) => ({ ndviOverlayEnabled: !state.ndviOverlayEnabled })),
-  toggleChangeOverlay: () => set((state) => ({ changeOverlayEnabled: !state.changeOverlayEnabled })),
-}));
+export const useGarudaStore = create<GarudaState>()(
+  persist(
+    (set) => ({
+      aoi: null,
+      searchLabel: "Choose a place and draw an area of interest.",
+      before: { start: "2023-01-01", end: "2023-06-30" },
+      after: { start: "2024-01-01", end: "2024-06-30" },
+      cloudCover: 20,
+      sentinel: null,
+      analysis: null,
+      loading: false,
+      error: null,
+      ndviOverlayEnabled: true,
+      changeOverlayEnabled: true,
+      setAoi: (aoi) => set({ aoi }),
+      setSearchLabel: (searchLabel) => set({ searchLabel }),
+      setBefore: (before) => set({ before }),
+      setAfter: (after) => set({ after }),
+      setCloudCover: (cloudCover) => set({ cloudCover }),
+      setSentinel: (sentinel) => set({ sentinel }),
+      setAnalysis: (analysis) => set({ analysis }),
+      setLoading: (loading) => set({ loading }),
+      setError: (error) => set({ error }),
+      toggleNdviOverlay: () => set((state) => ({ ndviOverlayEnabled: !state.ndviOverlayEnabled })),
+      toggleChangeOverlay: () => set((state) => ({ changeOverlayEnabled: !state.changeOverlayEnabled })),
+    }),
+    {
+      name: "garuda-lens-store",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        aoi: state.aoi,
+        searchLabel: state.searchLabel,
+        before: state.before,
+        after: state.after,
+        cloudCover: state.cloudCover,
+        sentinel: state.sentinel,
+        analysis: state.analysis,
+        ndviOverlayEnabled: state.ndviOverlayEnabled,
+        changeOverlayEnabled: state.changeOverlayEnabled,
+      }),
+    }
+  )
+);
