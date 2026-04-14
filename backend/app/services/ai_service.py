@@ -21,26 +21,43 @@ class GroqInsightService:
         if not settings.groq_api_key:
             return "Groq API key is not configured. Add GROQ_API_KEY to backend/.env to enable AI insights."
 
+        user_question = payload.question or "Provide a balanced site assessment."
         prompt = f"""
-You are an environmental and land-use advisory assistant.
-Analyze the following change metrics:
+You are answering a site-specific land-use question for a user.
+
+Use only these metrics as evidence:
 - NDVI mean: {payload.NDVI_mean}
 - Vegetation change: {payload.vegetation_change}%
 - Urban change: {payload.urban_change}%
 - Water change: {payload.water_change}%
 - Change intensity: {payload.change_intensity}
 
-Answer clearly with sections for:
-1. Housing suitability
-2. Air quality risk
-3. Agricultural profitability
-4. Environmental impact
+User question:
+{user_question}
 
-User question: {payload.question or "Provide a balanced site assessment."}
-Keep the answer practical, concise, and avoid unsupported certainty.
+Instructions:
+- Answer the user's actual question first, directly and specifically.
+- Do not always use the same template.
+- Only include topics that are relevant to the user's question.
+- If the user asks about buying a house, discuss housing suitability, livability, air quality risk, water context, and development pressure.
+- If the user asks about farming, discuss vegetation, water context, likely agricultural constraints, and profitability implications.
+- If the user asks about environmental risk, focus on ecosystem stress, urban expansion, vegetation, and water shifts.
+- Do not introduce unrelated topics, trivia, politics, or facts outside the site analysis.
+- Do not mention knowledge cutoffs.
+- If the metrics are insufficient for certainty, say what is uncertain in one short sentence.
+- Keep the response concise, practical, and grounded in the numbers.
+
+Preferred format:
+- Verdict: one short answer
+- Why: 2 to 4 bullet points tied to the metrics
+- Caution: one short sentence
 """.strip()
 
-        instructions = "You are a careful geospatial land-use analyst."
+        instructions = (
+            "You are a careful geospatial land-use analyst. "
+            "Answer only the asked site question using the provided metrics. "
+            "Never add unrelated information."
+        )
 
         try:
             response = await asyncio.to_thread(
